@@ -1140,45 +1140,69 @@
                 } catch (_) {}
             }
 
-            function updateStatistics() {
-                const total = surveyRecords.length;
-                statTotal.textContent = total;
-                if (total === 0) {
-                    statGenderRatio.textContent = '0 Nam • 0 Nữ';
-                    statAvgAll.textContent = '0.0';
-                    statRange.textContent = 'Min: 0 cm | Max: 0 cm';
-                    statAvgMale.textContent = '0.0';
-                    statCountMale.textContent = '0 mẫu dữ liệu';
-                    statAvgFemale.textContent = '0.0';
-                    statCountFemale.textContent = '0 mẫu dữ liệu';
-                    return;
-                }
+         function parseHandSpanValue(val) {
+    if (typeof val === 'number' && !isNaN(val)) return val;
+    const str = String(val || '').trim();
+    const match = str.match(/(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)/);
+    if (match) {
+        return (parseFloat(match[1]) + parseFloat(match[2])) / 2;
+    }
+    const num = parseFloat(str);
+    return isNaN(num) ? null : num;
+}
 
-                const males = surveyRecords.filter(r => r.gender === 'Nam');
-                const females = surveyRecords.filter(r => r.gender === 'Nữ');
-                const spans = surveyRecords.map(r => Number(r.handSpan));
+function updateStatistics() {
+    const total = surveyRecords.length;
+    statTotal.textContent = total;
+    if (total === 0) {
+        statGenderRatio.textContent = '0 Nam • 0 Nữ';
+        statAvgAll.textContent = '0.0';
+        statRange.textContent = 'Min: 0 cm | Max: 0 cm';
+        statAvgMale.textContent = '0.0';
+        statCountMale.textContent = '0 mẫu dữ liệu';
+        statAvgFemale.textContent = '0.0';
+        statCountFemale.textContent = '0 mẫu dữ liệu';
+        return;
+    }
 
-                statGenderRatio.textContent = `${males.length} Nam • ${females.length} Nữ`;
-                statAvgAll.textContent = (spans.reduce((a, b) => a + b, 0) / total).toFixed(2);
-                statRange.textContent = `Min: ${Math.min(...spans)} cm | Max: ${Math.max(...spans)} cm`;
+    const males = surveyRecords.filter(r => r.gender === 'Nam');
+    const females = surveyRecords.filter(r => r.gender === 'Nữ');
+    const spans = surveyRecords
+        .map(r => parseHandSpanValue(r.handSpan))
+        .filter(v => v !== null);
 
-                if (males.length > 0) {
-                    statAvgMale.textContent = (males.reduce((a, b) => a + Number(b.handSpan), 0) / males.length).toFixed(2);
-                    statCountMale.textContent = `${males.length} mẫu dữ liệu`;
-                } else {
-                    statAvgMale.textContent = '0.0';
-                    statCountMale.textContent = '0 mẫu dữ liệu';
-                }
+    statGenderRatio.textContent = `${males.length} Nam • ${females.length} Nữ`;
 
-                if (females.length > 0) {
-                    statAvgFemale.textContent = (females.reduce((a, b) => a + Number(b.handSpan), 0) / females.length).toFixed(2);
-                    statCountFemale.textContent = `${females.length} mẫu dữ liệu`;
-                } else {
-                    statAvgFemale.textContent = '0.0';
-                    statCountFemale.textContent = '0 mẫu dữ liệu';
-                }
-            }
+    if (spans.length > 0) {
+        statAvgAll.textContent = (spans.reduce((a, b) => a + b, 0) / spans.length).toFixed(2);
+        statRange.textContent = `Min: ${Math.min(...spans)} cm | Max: ${Math.max(...spans)} cm`;
+    } else {
+        statAvgAll.textContent = '0.0';
+        statRange.textContent = 'Min: 0 cm | Max: 0 cm';
+    }
 
+    const maleSpans = males
+        .map(r => parseHandSpanValue(r.handSpan))
+        .filter(v => v !== null);
+    if (maleSpans.length > 0) {
+        statAvgMale.textContent = (maleSpans.reduce((a, b) => a + b, 0) / maleSpans.length).toFixed(2);
+        statCountMale.textContent = `${males.length} mẫu dữ liệu`;
+    } else {
+        statAvgMale.textContent = '0.0';
+        statCountMale.textContent = '0 mẫu dữ liệu';
+    }
+
+    const femaleSpans = females
+        .map(r => parseHandSpanValue(r.handSpan))
+        .filter(v => v !== null);
+    if (femaleSpans.length > 0) {
+        statAvgFemale.textContent = (femaleSpans.reduce((a, b) => a + b, 0) / femaleSpans.length).toFixed(2);
+        statCountFemale.textContent = `${females.length} mẫu dữ liệu`;
+    } else {
+        statAvgFemale.textContent = '0.0';
+        statCountFemale.textContent = '0 mẫu dữ liệu';
+    }
+}
             async function syncStatsFromSheet(showNotice = false) {
                 if (!GOOGLE_SCRIPT_URL) return;
                 try {
