@@ -1273,13 +1273,13 @@ function updateStatistics() {
                     el.classList.remove('hidden');
                     ok = false;
                 }
-                if (
-                    handSpanInput.value.trim() === '' ||
-                    isNaN(handSpanVal) ||
-                    handSpanVal < 5 ||
-                    handSpanVal > 34 ||
-                    !Number.isInteger(handSpanVal)
-                ) {
+                const handSpanVal = handSpanInput.value.trim();
+                if (!handSpanVal) {
+                    const el = document.getElementById('error-handSpan');
+                    el.textContent = 'Vui lòng chọn một khoảng chiều dài gang tay.';
+                    el.classList.remove('hidden');
+                    ok = false;
+                }
                     const el = document.getElementById('error-handSpan');
                     el.textContent = 'Chiều dài gang tay phải là số nguyên từ 5 đến 34 cm.';
                     el.classList.remove('hidden');
