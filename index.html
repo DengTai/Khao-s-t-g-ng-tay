@@ -177,13 +177,16 @@
 <body class="bg-slate-50 text-slate-800 font-sans antialiased selection:bg-primary-100 selection:text-primary-800">
 
     <!-- Màn hình chờ khi mở link -->
+    <!-- Màn hình chờ khi mở link -->
     <div id="preloader-overlay" aria-hidden="true">
         <div class="preloader-stack">
             <div class="preloader-logo flex flex-col items-center gap-2.5 text-white">
-                <div class="w-16 h-16 rounded-2xl bg-white/15 border border-white/25 backdrop-blur-md flex items-center justify-center shadow-xl">
-                    <svg class="w-9 h-9 text-teal-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 11.5V14m0-2.5v-6a1.5 1.5 0 113 0m-3 6a1.5 1.5 0 00-3 0v2a7.5 7.5 0 0015 0v-5a1.5 1.5 0 00-3 0m-6-3V11m0-5.5v-1a1.5 1.5 0 013 0v1m0 0V11m0-5.5a1.5 1.5 0 013 0v3m0 0V11"/>
-                    </svg>
+                <div class="w-24 h-24 rounded-full bg-white p-1.5 shadow-xl flex items-center justify-center overflow-hidden">
+                    <img
+                        src="./logo.png"
+                        alt="Logo Trường"
+                        class="w-full h-full object-contain rounded-full"
+                    >
                 </div>
                 <span class="text-sm font-bold tracking-wide text-white/95">Khảo Sát Gang Tay</span>
             </div>
