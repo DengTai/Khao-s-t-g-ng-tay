@@ -1242,10 +1242,9 @@
                 if (
                     handSpanInput.value.trim() === '' ||
                     isNaN(handSpanVal) ||
-                    handSpanVal < 6 ||
+                    handSpanVal < 5 ||
                     handSpanVal > 34 ||
-                    !Number.isInteger(handSpanVal) ||
-                    handSpanVal % 2 !== 0
+                    !Number.isInteger(handSpanVal)
                 ) {
                     const el = document.getElementById('error-handSpan');
                     el.textContent = 'Chiều dài gang tay phải là số nguyên từ 5 đến 34 cm.';
