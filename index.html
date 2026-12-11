@@ -104,7 +104,7 @@
                         Chỉ người phụ trách nghiên cứu mới được phép xuất file hoặc quản trị dữ liệu.
                         <button type="button" id="toggle-hint-btn" class="underline font-bold text-amber-800 hover:text-amber-950 ml-1">Xem tài khoản mẫu</button>
                         <div id="auth-hint-box" class="hidden mt-1.5 pt-1.5 border-t border-amber-200/80 font-mono text-[11px] text-slate-700">
-                            Tài khoản: <strong class="text-primary-700">admin</strong> &nbsp;|&nbsp; Mật khẩu: <strong class="text-primary-700">123456</strong>
+                            Tài khoản: <strong class="text-primary-700" id="hint-username">admin</strong> &nbsp;|&nbsp; Mật khẩu: <strong class="text-primary-700" id="hint-password">123456</strong>
                         </div>
                     </div>
                 </div>
@@ -580,12 +580,12 @@
                         <span>Chế độ khóa bảo mật</span>
                     </span>
 
-                    <button type="button" id="export-csv-btn" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors">
-                        <span>Xuất file CSV (Excel)</span>
+                    <button type="button" id="refresh-stats-btn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs sm:text-sm font-medium transition-colors">
+                        <span>Làm mới số liệu</span>
                     </button>
 
-                    <button type="button" id="reset-sample-btn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs sm:text-sm font-medium transition-colors">
-                        <span>Dữ liệu mẫu</span>
+                    <button type="button" id="export-csv-btn" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors">
+                        <span>Xuất file CSV (Excel)</span>
                     </button>
 
                     <button type="button" id="clear-all-btn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 text-xs sm:text-sm font-medium transition-colors">
@@ -632,7 +632,7 @@
                 </div>
 
                 <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80 text-xs sm:text-sm text-slate-600 flex items-center justify-between flex-wrap gap-2">
-                    <span>Dữ liệu được đồng bộ trực tiếp về <strong>Google Sheets</strong> khi gửi khảo sát và ẩn danh trên giao diện chung.</span>
+                    <span>Số liệu được tổng hợp trực tiếp từ <strong>Google Sheets</strong> và ẩn danh trên giao diện chung.</span>
                 </div>
             </div>
         </section>
@@ -642,16 +642,17 @@
         (function () {
             'use strict';
 
-            const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyOEaqbYop-RbIucfMCraNHStyntRtF4B5dLIBc4NclQMGq2BaMGZOAqchu8_kIS0fI/exec';
-            const STORAGE_KEY = 'hand_span_survey_records_v1';
-            const ADMIN_CREDENTIALS = { username: 'admin', password: '123456' };
+            // =========================================================================
+            // CẤU HÌNH NHANH: Đổi tài khoản/mật khẩu quản trị tại đây
+            // =========================================================================
+            const ADMIN_CREDENTIALS = {
+                username: 'admin',
+                password: '123456'
+            };
 
-            const SAMPLE_DATA = [
-                { id: 'sample-1', fullName: 'Nguyễn Minh Khôi', className: '12A1', gender: 'Nam', handSpan: 21.2, timestamp: '11/12/2026 07:05' },
-                { id: 'sample-2', fullName: 'Trần Thảo Vy', className: '12A1', gender: 'Nữ', handSpan: 17.8, timestamp: '11/12/2026 07:10' },
-                { id: 'sample-3', fullName: 'Lê Hoàng Phúc', className: '12A2', gender: 'Nam', handSpan: 20.5, timestamp: '11/12/2026 07:14' },
-                { id: 'sample-4', fullName: 'Phạm Ngọc Hân', className: '12A2', gender: 'Nữ', handSpan: 18.4, timestamp: '11/12/2026 07:18' }
-            ];
+            const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyOEaqbYop-RbIucfMCraNHStyntRtF4B5dLIBc4NclQMGq2BaMGZOAqchu8_kIS0fI/exec';
+            const STORAGE_KEY = 'hand_span_survey_records_v2';
+            const SAMPLE_DATA = [];
 
             let surveyRecords = [];
             let pendingConfirmCallback = null;
@@ -975,6 +976,33 @@
                 }
             }
 
+            async function syncStatsFromSheet(showNotice = false) {
+                if (!GOOGLE_SCRIPT_URL) return;
+                try {
+                    const res = await fetch(GOOGLE_SCRIPT_URL, { method: 'GET' });
+                    const json = await res.json();
+                    if (json && json.status === 'ok' && Array.isArray(json.records)) {
+                        surveyRecords = json.records.map((item, idx) => ({
+                            id: 'sheet-' + idx,
+                            fullName: '',
+                            className: '',
+                            gender: item.gender,
+                            handSpan: Number(item.handSpan),
+                            timestamp: ''
+                        }));
+                        saveRecords();
+                        updateStatistics();
+                        if (showNotice) {
+                            showToast('Đã đồng bộ số liệu mới nhất từ Google Sheets!', 'success');
+                        }
+                    }
+                } catch (_) {
+                    if (showNotice) {
+                        showToast('Chưa kéo được dữ liệu mới từ Google Sheets.', 'error');
+                    }
+                }
+            }
+
             async function sendToGoogleSheet(payload) {
                 if (!GOOGLE_SCRIPT_URL) return false;
                 await fetch(GOOGLE_SCRIPT_URL, {
@@ -1052,6 +1080,7 @@
                         handSpan: newRecord.handSpan
                     });
                     showToast('Đã lưu và gửi dữ liệu lên Google Sheets thành công!', 'success');
+                    setTimeout(() => syncStatsFromSheet(false), 1200);
                 } catch (_) {
                     showToast('Đã lưu cục bộ, nhưng gửi lên Google Sheets gặp trục trặc mạng.', 'error');
                 } finally {
@@ -1060,26 +1089,27 @@
                 }
             });
 
+            document.getElementById('refresh-stats-btn').addEventListener('click', () => {
+                syncStatsFromSheet(true);
+            });
+
             function performCsvDownload() {
                 if (surveyRecords.length === 0) {
                     showToast('Chưa có dữ liệu để xuất CSV.', 'error');
                     return;
                 }
-                const headers = ['STT', 'Họ và tên', 'Lớp', 'Giới tính', 'Chiều dài gang tay (cm)', 'Thời gian'];
+                const headers = ['STT', 'Giới tính', 'Chiều dài gang tay (cm)'];
                 const rows = surveyRecords.map((r, i) => [
                     i + 1,
-                    `"${r.fullName.replace(/"/g, '""')}"`,
-                    `"${r.className.replace(/"/g, '""')}"`,
                     `"${r.gender}"`,
-                    Number(r.handSpan).toFixed(1),
-                    `"${r.timestamp}"`
+                    Number(r.handSpan).toFixed(1)
                 ]);
                 const csv = '\uFEFF' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
                 const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
                 const url = URL.createObjectURL(blob);
                 const a = document.createElement('a');
                 a.href = url;
-                a.download = `Khao_Sat_Gang_Tay_${new Date().toISOString().slice(0, 10)}.csv`;
+                a.download = `Thong_Ke_Gang_Tay_${new Date().toISOString().slice(0, 10)}.csv`;
                 document.body.appendChild(a);
                 a.click();
                 document.body.removeChild(a);
@@ -1095,35 +1125,27 @@
                 requireAdminAuth('Đăng nhập quản trị để xuất file CSV', 'Xác thực & Xuất CSV', performCsvDownload);
             });
 
-            document.getElementById('reset-sample-btn').addEventListener('click', () => {
-                requireAdminAuth('Đăng nhập quản trị để nạp dữ liệu mẫu', 'Xác thực & Nạp mẫu', () => {
-                    openConfirmModal('Nạp dữ liệu mẫu', 'Thay thế dữ liệu thống kê hiện tại bằng dữ liệu mẫu?', () => {
-                        surveyRecords = [...SAMPLE_DATA];
-                        saveRecords();
-                        updateStatistics();
-                        showToast('Đã nạp dữ liệu mẫu.', 'info');
-                    });
-                });
-            });
-
             document.getElementById('clear-all-btn').addEventListener('click', () => {
                 if (surveyRecords.length === 0) return;
-                requireAdminAuth('Đăng nhập quản trị để xóa tất cả', 'Xác thực & Xóa hết', () => {
-                    openConfirmModal('Xóa tất cả dữ liệu', 'Xóa toàn bộ dữ liệu thống kê hiện tại?', () => {
+                requireAdminAuth('Đăng nhập quản trị để xóa thống kê hiển thị', 'Xác thực & Reset', () => {
+                    openConfirmModal('Reset thống kê hiển thị', 'Đưa số liệu thống kê trên trình duyệt này về 0?', () => {
                         surveyRecords = [];
                         saveRecords();
                         updateStatistics();
-                        showToast('Đã xóa toàn bộ dữ liệu.', 'info');
+                        showToast('Đã reset thống kê về 0.', 'info');
                     });
                 });
             });
 
             window.addEventListener('DOMContentLoaded', () => {
+                document.getElementById('hint-username').textContent = ADMIN_CREDENTIALS.username;
+                document.getElementById('hint-password').textContent = ADMIN_CREDENTIALS.password;
                 renderRulerTicks();
                 loadRecords();
                 updateStatistics();
                 updateAdminUIState();
                 startSvgSlideshow();
+                syncStatsFromSheet(false);
             });
         })();
     </script>
