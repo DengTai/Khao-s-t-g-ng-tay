@@ -41,8 +41,12 @@
         };
     </script>
     <style>
+        :root {
+            --am-ease: cubic-bezier(0.65, 0, 0.35, 1);
+        }
+
         .svg-slide {
-            transition: opacity 0.75s ease-in-out, transform 0.75s ease-in-out;
+            transition: opacity 0.75s var(--am-ease), transform 0.75s var(--am-ease);
         }
         .svg-slide-active {
             opacity: 1;
@@ -66,9 +70,132 @@
             transform-origin: center;
             animation: pulseRing 2s infinite cubic-bezier(0.24, 0, 0.38, 1);
         }
+
+        /* Màn hình chờ: Logo kéo xuống + Thanh tiến trình kéo lên */
+        #preloader-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 55%, #0f766e 100%);
+            opacity: 1;
+            transition: opacity 0.65s var(--am-ease), visibility 0.65s var(--am-ease);
+        }
+
+        #preloader-overlay.preloader-hide {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .preloader-stack {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 18px;
+            width: min(340px, 84vw);
+        }
+
+        .preloader-logo {
+            opacity: 0;
+            transform: translateY(-42px);
+            animation: logoDropIn 0.85s var(--am-ease) forwards;
+        }
+
+        @keyframes logoDropIn {
+            0% {
+                opacity: 0;
+                transform: translateY(-42px) scale(0.94);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .preloader-progress-wrap {
+            width: 100%;
+            opacity: 0;
+            transform: translateY(42px);
+            animation: barSlideUp 0.85s var(--am-ease) forwards;
+        }
+
+        @keyframes barSlideUp {
+            0% {
+                opacity: 0;
+                transform: translateY(42px);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .preloader-track {
+            width: 100%;
+            height: 8px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.18);
+            overflow: hidden;
+            box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.25);
+        }
+
+        .preloader-fill {
+            width: 0%;
+            height: 100%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #38bdf8, #2dd4bf, #a7f3d0);
+            transition: width 0.06s linear;
+        }
+
+        .preloader-percent {
+            margin-top: 8px;
+            text-align: center;
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            color: #e2e8f0;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Hiệu ứng từng ô kéo từ bên trái sang hàng loạt khi cuộn trang */
+        .reveal-card {
+            opacity: 0;
+            transform: translateX(-56px);
+            transition: opacity 0.72s var(--am-ease), transform 0.72s var(--am-ease);
+            will-change: transform, opacity;
+        }
+
+        .reveal-card.is-visible {
+            opacity: 1;
+            transform: translateX(0);
+        }
     </style>
 </head>
 <body class="bg-slate-50 text-slate-800 font-sans antialiased selection:bg-primary-100 selection:text-primary-800">
+
+    <!-- Màn hình chờ khi mở link -->
+    <div id="preloader-overlay" aria-hidden="true">
+        <div class="preloader-stack">
+            <div class="preloader-logo flex flex-col items-center gap-2.5 text-white">
+                <div class="w-16 h-16 rounded-2xl bg-white/15 border border-white/25 backdrop-blur-md flex items-center justify-center shadow-xl">
+                    <svg class="w-9 h-9 text-teal-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 11.5V14m0-2.5v-6a1.5 1.5 0 113 0m-3 6a1.5 1.5 0 00-3 0v2a7.5 7.5 0 0015 0v-5a1.5 1.5 0 00-3 0m-6-3V11m0-5.5v-1a1.5 1.5 0 013 0v1m0 0V11m0-5.5a1.5 1.5 0 013 0v3m0 0V11"/>
+                    </svg>
+                </div>
+                <span class="text-sm font-bold tracking-wide text-white/95">Khảo Sát Gang Tay</span>
+            </div>
+
+            <div class="preloader-progress-wrap">
+                <div class="preloader-track">
+                    <div id="preloader-bar" class="preloader-fill"></div>
+                </div>
+                <div id="preloader-text" class="preloader-percent">0.00%</div>
+            </div>
+        </div>
+    </div>
 
     <!-- Thông báo Toast -->
     <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
@@ -206,7 +333,7 @@
     <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
 
         <!-- Cam Kết Bảo Mật -->
-        <section aria-label="Cam kết bảo mật thông tin" class="bg-gradient-to-r from-teal-50 via-primary-50 to-teal-50 border-l-4 border-teal-600 rounded-2xl p-5 sm:p-6 shadow-xs border border-teal-200/70">
+        <section aria-label="Cam kết bảo mật thông tin" class="reveal-card bg-gradient-to-r from-teal-50 via-primary-50 to-teal-50 border-l-4 border-teal-600 rounded-2xl p-5 sm:p-6 shadow-xs border border-teal-200/70">
             <div class="flex items-start gap-4">
                 <div class="w-10 h-10 rounded-xl bg-teal-600 text-white flex items-center justify-center shrink-0 mt-0.5 shadow-sm">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -228,7 +355,7 @@
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
 
             <!-- Cột trái (7 cột): Hướng dẫn & 2 ảnh SVG chuyển tiếp lặp lại -->
-            <section class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200/90 overflow-hidden">
+            <section class="reveal-card lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200/90 overflow-hidden">
                 <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between gap-2">
                     <div class="flex items-center gap-2.5">
                         <span class="w-7 h-7 rounded-lg bg-primary-500 text-white font-bold text-sm flex items-center justify-center shrink-0">1</span>
@@ -256,7 +383,7 @@
 
                         <div class="relative w-full aspect-[16/10] overflow-hidden rounded-xl bg-white border border-slate-200/80 shadow-inner">
 
-                            <!-- BỨC 1: Xòe căng bàn tay & xác định đầu ngón cái - đầu ngón út -->
+                            <!-- BỨC 1 -->
                             <div id="svg-slide-0" class="svg-slide svg-slide-active absolute inset-0 w-full h-full p-2 flex items-center justify-center">
                                 <svg viewBox="0 0 640 380" class="w-full h-full block" role="img" aria-label="Bức 1: Xòe bàn tay và xác định đầu ngón cái cùng đầu ngón út">
                                     <defs>
@@ -347,7 +474,7 @@
                                 </svg>
                             </div>
 
-                            <!-- BỨC 2: Đặt bàn tay lên thước kẻ & đọc số đo cm -->
+                            <!-- BỨC 2 -->
                             <div id="svg-slide-1" class="svg-slide svg-slide-inactive absolute inset-0 w-full h-full p-2 flex items-center justify-center">
                                 <svg viewBox="0 0 640 380" class="w-full h-full block" role="img" aria-label="Bức 2: Đặt bàn tay xòe căng lên thước kẻ để đo chiều dài gang tay">
                                     <defs>
@@ -457,31 +584,31 @@
                         </h3>
 
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                            <div class="flex items-start gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                            <div class="reveal-card flex items-start gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
                                 <span class="w-6 h-6 rounded-full bg-primary-100 text-primary-700 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">B1</span>
                                 <p class="text-sm text-slate-700 leading-relaxed">
                                     <strong class="text-slate-900">Chuẩn bị dụng cụ:</strong> Đặt thước kẻ thẳng (chia vạch mm/cm) trên mặt bàn phẳng.
                                 </p>
                             </div>
 
-                            <div class="flex items-start gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                            <div class="reveal-card flex items-start gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
                                 <span class="w-6 h-6 rounded-full bg-primary-100 text-primary-700 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">B2</span>
                                 <p class="text-sm text-slate-700 leading-relaxed">
                                     <strong class="text-slate-900">Xòe căng bàn tay:</strong> Xòe căng tối đa khoảng cách giữa đầu ngón cái và đầu ngón út.
                                 </p>
                             </div>
 
-                            <div class="flex items-start gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                            <div class="reveal-card flex items-start gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
                                 <span class="w-6 h-6 rounded-full bg-primary-100 text-primary-700 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">B3</span>
                                 <p class="text-sm text-slate-700 leading-relaxed">
                                     <strong class="text-slate-900">Căn vạch 0 cm:</strong> Đặt đầu mút <strong>ngón cái</strong> trùng khít vạch <strong>0 cm</strong> của thước.
                                 </p>
                             </div>
 
-                            <div class="flex items-start gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                            <div class="reveal-card flex items-start gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
                                 <span class="w-6 h-6 rounded-full bg-primary-100 text-primary-700 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">B4</span>
                                 <p class="text-sm text-slate-700 leading-relaxed">
-                                    <strong class="text-slate-900">Đọc số đo:</strong> Nhìn thẳng góc từ trên xuống tại đầu <strong>ngón út</strong>, ghi chính xác đến 0.1 cm.
+                                    <strong class="text-slate-900">Đọc số đo:</strong> Nhìn thẳng góc từ trên xuống tại đầu <strong>ngón út</strong>, ghi số chẵn (cm).
                                 </p>
                             </div>
                         </div>
@@ -490,7 +617,7 @@
             </section>
 
             <!-- Cột phải (5 cột): Biểu mẫu nhập liệu -->
-            <section class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200/90 overflow-hidden">
+            <section class="reveal-card lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200/90 overflow-hidden">
                 <div class="bg-gradient-to-r from-primary-700 to-teal-600 text-white px-6 py-4 flex items-center gap-2.5">
                     <span class="w-7 h-7 rounded-lg bg-white/20 text-white font-bold text-sm flex items-center justify-center shrink-0">2</span>
                     <div>
@@ -504,7 +631,7 @@
                         <label for="fullName" class="block text-sm font-semibold text-slate-800 mb-1.5">
                             Họ và tên <span class="text-rose-500">*</span>
                         </label>
-                        <input type="text" id="fullName" name="fullName" placeholder="Ví dụ: Đặng Văn A" autocomplete="name" required class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white text-slate-900 placeholder-slate-400 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all">
+                        <input type="text" id="fullName" name="fullName" placeholder="Ví dụ: Nguyễn Văn An" autocomplete="name" required class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white text-slate-900 placeholder-slate-400 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all">
                         <p id="error-fullName" class="hidden text-xs text-rose-600 mt-1.5 font-medium"></p>
                     </div>
 
@@ -544,7 +671,7 @@
                             Chiều dài gang tay (cm) <span class="text-rose-500">*</span>
                         </label>
                         <div class="relative">
-                            <input type="number" id="handSpan" name="handSpan" step="1" min="5" max="35" placeholder="Ví dụ: 19" required class="w-full pl-4 pr-14 py-3 rounded-xl border border-slate-300 bg-white text-slate-900 placeholder-slate-400 text-base font-semibold focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all">
+                            <input type="number" id="handSpan" name="handSpan" step="1" min="5" max="34" placeholder="Ví dụ: 20" required class="w-full pl-4 pr-14 py-3 rounded-xl border border-slate-300 bg-white text-slate-900 placeholder-slate-400 text-base font-semibold focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all">
                             <span class="absolute inset-y-0 right-0 flex items-center pr-4 text-sm font-bold text-slate-500 pointer-events-none">cm</span>
                         </div>
                         <p class="text-xs text-slate-500 mt-1.5">Khoảng hợp lệ: <strong>6 cm</strong> – <strong>34 cm</strong> (chỉ nhập số chẵn).</p>
@@ -565,7 +692,7 @@
         </div>
 
         <!-- Thống Kê Tổng Hợp Ẩn Danh -->
-        <section class="bg-white rounded-2xl shadow-sm border border-slate-200/90 overflow-hidden">
+        <section class="reveal-card bg-white rounded-2xl shadow-sm border border-slate-200/90 overflow-hidden">
             <div class="bg-slate-900 text-white px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                 <div class="flex items-center gap-2.5">
                     <span class="w-7 h-7 rounded-lg bg-teal-500 text-white font-bold text-sm flex items-center justify-center shrink-0">3</span>
@@ -600,21 +727,21 @@
 
             <div class="p-6 space-y-4">
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
+                    <div class="reveal-card p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
                         <span class="text-xs font-semibold text-slate-500 uppercase">Tổng số tham gia</span>
                         <p class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1" id="stat-total">0</p>
                         <p class="text-xs text-slate-500 mt-1" id="stat-gender-ratio">0 Nam • 0 Nữ</p>
                     </div>
 
-                    <div class="p-4 rounded-2xl bg-primary-50/70 border border-primary-100">
+                    <div class="reveal-card p-4 rounded-2xl bg-primary-50/70 border border-primary-100">
                         <span class="text-xs font-semibold text-primary-700 uppercase">Trung bình chung</span>
                         <p class="text-2xl sm:text-3xl font-extrabold text-primary-900 mt-1">
                             <span id="stat-avg-all">0.0</span> <span class="text-base font-semibold">cm</span>
                         </p>
-                        <p class="text-xs text-primary-600 mt-1" id="stat-range">Min: 0.0 cm | Max: 0.0 cm</p>
+                        <p class="text-xs text-primary-600 mt-1" id="stat-range">Min: 0 cm | Max: 0 cm</p>
                     </div>
 
-                    <div class="p-4 rounded-2xl bg-blue-50/70 border border-blue-100">
+                    <div class="reveal-card p-4 rounded-2xl bg-blue-50/70 border border-blue-100">
                         <span class="text-xs font-semibold text-blue-700 uppercase">Trung bình Nam</span>
                         <p class="text-2xl sm:text-3xl font-extrabold text-blue-900 mt-1">
                             <span id="stat-avg-male">0.0</span> <span class="text-base font-semibold">cm</span>
@@ -622,7 +749,7 @@
                         <p class="text-xs text-blue-600 mt-1" id="stat-count-male">0 mẫu dữ liệu</p>
                     </div>
 
-                    <div class="p-4 rounded-2xl bg-pink-50/70 border border-pink-100">
+                    <div class="reveal-card p-4 rounded-2xl bg-pink-50/70 border border-pink-100">
                         <span class="text-xs font-semibold text-pink-700 uppercase">Trung bình Nữ</span>
                         <p class="text-2xl sm:text-3xl font-extrabold text-pink-900 mt-1">
                             <span id="stat-avg-female">0.0</span> <span class="text-base font-semibold">cm</span>
@@ -631,7 +758,7 @@
                     </div>
                 </div>
 
-                <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80 text-xs sm:text-sm text-slate-600 flex items-center justify-between flex-wrap gap-2">
+                <div class="reveal-card p-4 rounded-xl bg-slate-50 border border-slate-200/80 text-xs sm:text-sm text-slate-600 flex items-center justify-between flex-wrap gap-2">
                     <span>Số liệu được tổng hợp trực tiếp từ <strong>Google Sheets</strong> và ẩn danh trên giao diện chung.</span>
                 </div>
             </div>
@@ -646,7 +773,7 @@
             // CẤU HÌNH NHANH: Đổi tài khoản/mật khẩu quản trị tại đây
             // =========================================================================
             const ADMIN_CREDENTIALS = {
-                username: 'dengtai',
+                username: 'Dengtai',
                 password: '2592k9'
             };
 
@@ -691,6 +818,69 @@
             const authSubmitLabel = document.getElementById('auth-submit-label');
             const adminStatusBadge = document.getElementById('admin-status-badge');
             const logoutAdminBtn = document.getElementById('logout-admin-btn');
+
+            function easeInOutCubic(t) {
+                return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+            }
+
+            function initScrollReveal() {
+                const cards = Array.from(document.querySelectorAll('.reveal-card'));
+                if (!cards.length) return;
+
+                const observer = new IntersectionObserver((entries) => {
+                    const visibleBatch = entries
+                        .filter(entry => entry.isIntersecting)
+                        .map(entry => entry.target);
+
+                    visibleBatch.forEach((card, idx) => {
+                        setTimeout(() => {
+                            card.classList.add('is-visible');
+                        }, idx * 95);
+                        observer.unobserve(card);
+                    });
+                }, {
+                    threshold: 0.12,
+                    rootMargin: '0px 0px -24px 0px'
+                });
+
+                cards.forEach(card => observer.observe(card));
+            }
+
+            function runPreloader() {
+                const overlay = document.getElementById('preloader-overlay');
+                const barEl = document.getElementById('preloader-bar');
+                const textEl = document.getElementById('preloader-text');
+
+                if (!overlay || !barEl || !textEl) {
+                    initScrollReveal();
+                    return;
+                }
+
+                const duration = 1200;
+                const startTime = performance.now();
+
+                function frame(now) {
+                    const rawProgress = Math.min((now - startTime) / duration, 1);
+                    const easedProgress = easeInOutCubic(rawProgress);
+                    const pct = easedProgress * 100;
+
+                    barEl.style.width = pct.toFixed(2) + '%';
+                    textEl.textContent = pct.toFixed(2) + '%';
+
+                    if (rawProgress < 1) {
+                        requestAnimationFrame(frame);
+                    } else {
+                        barEl.style.width = '100%';
+                        textEl.textContent = '100.00%';
+                        setTimeout(() => {
+                            overlay.classList.add('preloader-hide');
+                            initScrollReveal();
+                        }, 180);
+                    }
+                }
+
+                requestAnimationFrame(frame);
+            }
 
             function renderRulerTicks() {
                 const group = document.getElementById('ruler-ticks-group');
@@ -943,7 +1133,7 @@
                 if (total === 0) {
                     statGenderRatio.textContent = '0 Nam • 0 Nữ';
                     statAvgAll.textContent = '0.0';
-                    statRange.textContent = 'Min: 0.0 cm | Max: 0.0 cm';
+                    statRange.textContent = 'Min: 0 cm | Max: 0 cm';
                     statAvgMale.textContent = '0.0';
                     statCountMale.textContent = '0 mẫu dữ liệu';
                     statAvgFemale.textContent = '0.0';
@@ -957,7 +1147,7 @@
 
                 statGenderRatio.textContent = `${males.length} Nam • ${females.length} Nữ`;
                 statAvgAll.textContent = (spans.reduce((a, b) => a + b, 0) / total).toFixed(2);
-                statRange.textContent = `Min: ${Math.min(...spans).toFixed(1)} cm | Max: ${Math.max(...spans).toFixed(1)} cm`;
+                statRange.textContent = `Min: ${Math.min(...spans)} cm | Max: ${Math.max(...spans)} cm`;
 
                 if (males.length > 0) {
                     statAvgMale.textContent = (males.reduce((a, b) => a + Number(b.handSpan), 0) / males.length).toFixed(2);
@@ -1025,7 +1215,7 @@
                 const fullName = fullNameInput.value.trim();
                 const className = classNameInput.value.trim();
                 const genderEl = form.querySelector('input[name="gender"]:checked');
-                const handSpanVal = parseFloat(handSpanInput.value);
+                const handSpanVal = Number(handSpanInput.value);
                 let ok = true;
 
                 if (fullName.length < 2) {
@@ -1046,21 +1236,27 @@
                     el.classList.remove('hidden');
                     ok = false;
                 }
-                if (isNaN(handSpanVal) || handSpanVal < 5.0 || handSpanVal > 35.0) {
+                if (
+                    handSpanInput.value.trim() === '' ||
+                    isNaN(handSpanVal) ||
+                    handSpanVal < 6 ||
+                    handSpanVal > 34 ||
+                    !Number.isInteger(handSpanVal) ||
+                    handSpanVal % 2 !== 0
+                ) {
                     const el = document.getElementById('error-handSpan');
-                    el.textContent = 'Chiều dài gang tay phải từ 5.0 đến 35.0 cm.';
+                    el.textContent = 'Chiều dài gang tay phải là số chẵn từ 6 đến 34 cm.';
                     el.classList.remove('hidden');
                     ok = false;
                 }
                 if (!ok) return;
 
-                const roundedSpan = Math.round(handSpanVal * 10) / 10;
                 const newRecord = {
                     id: 'rec-' + Date.now(),
                     fullName,
                     className,
                     gender: genderEl.value,
-                    handSpan: roundedSpan,
+                    handSpan: handSpanVal,
                     timestamp: getFormattedNow()
                 };
 
@@ -1102,7 +1298,7 @@
                 const rows = surveyRecords.map((r, i) => [
                     i + 1,
                     `"${r.gender}"`,
-                    Number(r.handSpan).toFixed(1)
+                    Number(r.handSpan)
                 ]);
                 const csv = '\uFEFF' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
                 const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
@@ -1146,6 +1342,7 @@
                 updateAdminUIState();
                 startSvgSlideshow();
                 syncStatsFromSheet(false);
+                runPreloader();
             });
         })();
     </script>
