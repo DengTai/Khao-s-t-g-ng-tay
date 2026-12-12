@@ -1165,7 +1165,7 @@
                 return isNaN(num) ? 0 : num;
             }
 
-            function animateNumber(el, targetValue, decimals = 0, duration = 900, forceFromZero = false) {
+            function animateNumber(el, targetValue, decimals = 0, duration = 1800, forceFromZero = false) {
                 if (!el) return;
                 const prevFrame = numberAnimFrames.get(el);
                 if (prevFrame) cancelAnimationFrame(prevFrame);
@@ -1217,7 +1217,7 @@
                     statAvgMale.textContent = '0.00';
                     statAvgFemale.textContent = '0.00';
                 } else {
-                    animateNumber(statTotal, total, 0, 850, forceFromZero);
+                    animateNumber(statTotal, total, 0, 1800, forceFromZero);
                 }
 
                 if (total === 0) {
@@ -1245,12 +1245,12 @@
                     const avgAll = spans.reduce((a, b) => a + b, 0) / spans.length;
                     statRange.textContent = `Min: ${Math.min(...spans)} cm | Max: ${Math.max(...spans)} cm`;
                     if (hasStatsScrolledIn) {
-                        animateNumber(statAvgAll, avgAll, 2, 950, forceFromZero);
+                        animateNumber(statAvgAll, avgAll, 2, 1800, forceFromZero);
                     }
                 } else {
                     statRange.textContent = 'Min: 0 cm | Max: 0 cm';
                     if (hasStatsScrolledIn) {
-                        animateNumber(statAvgAll, 0, 2, 500, false);
+                        animateNumber(statAvgAll, 0, 2, 1800, false);
                     }
                 }
 
@@ -1261,12 +1261,12 @@
                     const avgMale = maleSpans.reduce((a, b) => a + b, 0) / maleSpans.length;
                     statCountMale.textContent = `${males.length} mẫu dữ liệu`;
                     if (hasStatsScrolledIn) {
-                        animateNumber(statAvgMale, avgMale, 2, 950, forceFromZero);
+                        animateNumber(statAvgMale, avgMale, 2, 1800, forceFromZero);
                     }
                 } else {
                     statCountMale.textContent = '0 mẫu dữ liệu';
                     if (hasStatsScrolledIn) {
-                        animateNumber(statAvgMale, 0, 2, 500, false);
+                        animateNumber(statAvgMale, 0, 2, 1800, false);
                     }
                 }
 
@@ -1277,12 +1277,12 @@
                     const avgFemale = femaleSpans.reduce((a, b) => a + b, 0) / femaleSpans.length;
                     statCountFemale.textContent = `${females.length} mẫu dữ liệu`;
                     if (hasStatsScrolledIn) {
-                        animateNumber(statAvgFemale, avgFemale, 2, 950, forceFromZero);
+                        animateNumber(statAvgFemale, avgFemale, 2, 1800, forceFromZero);
                     }
                 } else {
                     statCountFemale.textContent = '0 mẫu dữ liệu';
                     if (hasStatsScrolledIn) {
-                        animateNumber(statAvgFemale, 0, 2, 500, false);
+                        animateNumber(statAvgFemale, 0, 2, 1800, false);
                     }
                 }
             }
