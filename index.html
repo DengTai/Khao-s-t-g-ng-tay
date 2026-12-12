@@ -745,13 +745,13 @@
 
             <div class="p-6 space-y-4">
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <div class="reveal-card p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
+                    <div data-stat-card="total" class="stat-card-reveal reveal-card p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
                         <span class="text-xs font-semibold text-slate-500 uppercase">Tổng số tham gia</span>
                         <p class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1 tabular-nums" id="stat-total">0</p>
                         <p class="text-xs text-slate-500 mt-1" id="stat-gender-ratio">0 Nam • 0 Nữ</p>
                     </div>
 
-                    <div class="reveal-card p-4 rounded-2xl bg-primary-50/70 border border-primary-100">
+                    <div data-stat-card="avgAll" class="stat-card-reveal reveal-card p-4 rounded-2xl bg-primary-50/70 border border-primary-100">
                         <span class="text-xs font-semibold text-primary-700 uppercase">Trung bình chung</span>
                         <p class="text-2xl sm:text-3xl font-extrabold text-primary-900 mt-1 tabular-nums">
                             <span id="stat-avg-all">0.00</span> <span class="text-base font-semibold">cm</span>
@@ -759,7 +759,7 @@
                         <p class="text-xs text-primary-600 mt-1" id="stat-range">Min: 0 cm | Max: 0 cm</p>
                     </div>
 
-                    <div class="reveal-card p-4 rounded-2xl bg-blue-50/70 border border-blue-100">
+                    <div data-stat-card="avgMale" class="stat-card-reveal reveal-card p-4 rounded-2xl bg-blue-50/70 border border-blue-100">
                         <span class="text-xs font-semibold text-blue-700 uppercase">Trung bình Nam</span>
                         <p class="text-2xl sm:text-3xl font-extrabold text-blue-900 mt-1 tabular-nums">
                             <span id="stat-avg-male">0.00</span> <span class="text-base font-semibold">cm</span>
@@ -767,7 +767,7 @@
                         <p class="text-xs text-blue-600 mt-1" id="stat-count-male">0 mẫu dữ liệu</p>
                     </div>
 
-                    <div class="reveal-card p-4 rounded-2xl bg-pink-50/70 border border-pink-100">
+                    <div data-stat-card="avgFemale" class="stat-card-reveal reveal-card p-4 rounded-2xl bg-pink-50/70 border border-pink-100">
                         <span class="text-xs font-semibold text-pink-700 uppercase">Trung bình Nữ</span>
                         <p class="text-2xl sm:text-3xl font-extrabold text-pink-900 mt-1 tabular-nums">
                             <span id="stat-avg-female">0.00</span> <span class="text-base font-semibold">cm</span>
@@ -805,7 +805,7 @@
             let pendingProtectedAction = null;
             let currentSlideIndex = 0;
             let slideIntervalId = null;
-            let hasStatsScrolledIn = false;
+            const revealedStatCards = new Set();
             const numberAnimFrames = new WeakMap();
 
             const form = document.getElementById('survey-form');
@@ -839,12 +839,16 @@
             const adminStatusBadge = document.getElementById('admin-status-badge');
             const logoutAdminBtn = document.getElementById('logout-admin-btn');
 
+            function easeInOutCubic(t) {
+                return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+            }
+
             function easeOutQuart(t) {
                 return 1 - Math.pow(1 - t, 4);
             }
 
             function initScrollReveal() {
-                const cards = Array.from(document.querySelectorAll('.reveal-card'));
+                const cards = Array.from(document.querySelectorAll('.reveal-card:not(.stat-card-reveal)'));
                 if (!cards.length) return;
 
                 const observer = new IntersectionObserver((entries) => {
@@ -881,7 +885,7 @@
 
                 function frame(now) {
                     const rawProgress = Math.min((now - startTime) / duration, 1);
-                    const easedProgress = easeOutQuart(rawProgress);
+                    const easedProgress = easeInOutCubic(rawProgress);
                     const pct = easedProgress * 100;
 
                     barEl.style.width = pct.toFixed(2) + '%';
@@ -1165,7 +1169,33 @@
                 return isNaN(num) ? 0 : num;
             }
 
-            function animateNumber(el, targetValue, decimals = 0, duration = 1800, forceFromZero = false) {
+            function getCurrentStatsSnapshot() {
+                const total = surveyRecords.length;
+                const males = surveyRecords.filter(r => r.gender === 'Nam');
+                const females = surveyRecords.filter(r => r.gender === 'Nữ');
+                const spans = surveyRecords
+                    .map(r => parseHandSpanValue(r.handSpan))
+                    .filter(v => v !== null);
+                const maleSpans = males
+                    .map(r => parseHandSpanValue(r.handSpan))
+                    .filter(v => v !== null);
+                const femaleSpans = females
+                    .map(r => parseHandSpanValue(r.handSpan))
+                    .filter(v => v !== null);
+
+                return {
+                    total,
+                    maleCount: males.length,
+                    femaleCount: females.length,
+                    avgAll: spans.length > 0 ? spans.reduce((a, b) => a + b, 0) / spans.length : 0,
+                    avgMale: maleSpans.length > 0 ? maleSpans.reduce((a, b) => a + b, 0) / maleSpans.length : 0,
+                    avgFemale: femaleSpans.length > 0 ? femaleSpans.reduce((a, b) => a + b, 0) / femaleSpans.length : 0,
+                    min: spans.length > 0 ? Math.min(...spans) : 0,
+                    max: spans.length > 0 ? Math.max(...spans) : 0
+                };
+            }
+
+            function animateNumber(el, targetValue, decimals = 0, duration = 1900, forceFromZero = false) {
                 if (!el) return;
                 const prevFrame = numberAnimFrames.get(el);
                 if (prevFrame) cancelAnimationFrame(prevFrame);
@@ -1208,102 +1238,69 @@
                 numberAnimFrames.set(el, frameId);
             }
 
-            function updateStatistics(forceFromZero = false) {
-                const total = surveyRecords.length;
-
-                if (!hasStatsScrolledIn) {
-                    statTotal.textContent = '0';
-                    statAvgAll.textContent = '0.00';
-                    statAvgMale.textContent = '0.00';
-                    statAvgFemale.textContent = '0.00';
-                } else {
-                    animateNumber(statTotal, total, 0, 1800, forceFromZero);
+            function animateSingleCardNumber(cardKey, forceFromZero = false, snap) {
+                if (cardKey === 'total') {
+                    animateNumber(statTotal, snap.total, 0, 1800, forceFromZero);
+                } else if (cardKey === 'avgAll') {
+                    animateNumber(statAvgAll, snap.avgAll, 2, 2000, forceFromZero);
+                } else if (cardKey === 'avgMale') {
+                    animateNumber(statAvgMale, snap.avgMale, 2, 2000, forceFromZero);
+                } else if (cardKey === 'avgFemale') {
+                    animateNumber(statAvgFemale, snap.avgFemale, 2, 2000, forceFromZero);
                 }
+            }
 
-                if (total === 0) {
+            function updateStatistics(forceFromZero = false) {
+                const snap = getCurrentStatsSnapshot();
+
+                if (snap.total === 0) {
                     statGenderRatio.textContent = '0 Nam • 0 Nữ';
                     statRange.textContent = 'Min: 0 cm | Max: 0 cm';
                     statCountMale.textContent = '0 mẫu dữ liệu';
                     statCountFemale.textContent = '0 mẫu dữ liệu';
-                    if (hasStatsScrolledIn) {
-                        animateNumber(statAvgAll, 0, 2, 1800, false);
-                        animateNumber(statAvgMale, 0, 2, 1800, false);
-                        animateNumber(statAvgFemale, 0, 2, 1800, false);
-                    }
-                    return;
-                }
-
-                const males = surveyRecords.filter(r => r.gender === 'Nam');
-                const females = surveyRecords.filter(r => r.gender === 'Nữ');
-                const spans = surveyRecords
-                    .map(r => parseHandSpanValue(r.handSpan))
-                    .filter(v => v !== null);
-
-                statGenderRatio.textContent = `${males.length} Nam • ${females.length} Nữ`;
-
-                if (spans.length > 0) {
-                    const avgAll = spans.reduce((a, b) => a + b, 0) / spans.length;
-                    statRange.textContent = `Min: ${Math.min(...spans)} cm | Max: ${Math.max(...spans)} cm`;
-                    if (hasStatsScrolledIn) {
-                        animateNumber(statAvgAll, avgAll, 2, 1800, forceFromZero);
-                    }
                 } else {
-                    statRange.textContent = 'Min: 0 cm | Max: 0 cm';
-                    if (hasStatsScrolledIn) {
-                        animateNumber(statAvgAll, 0, 2, 1800, false);
-                    }
+                    statGenderRatio.textContent = `${snap.maleCount} Nam • ${snap.femaleCount} Nữ`;
+                    statRange.textContent = `Min: ${snap.min} cm | Max: ${snap.max} cm`;
+                    statCountMale.textContent = `${snap.maleCount} mẫu dữ liệu`;
+                    statCountFemale.textContent = `${snap.femaleCount} mẫu dữ liệu`;
                 }
 
-                const maleSpans = males
-                    .map(r => parseHandSpanValue(r.handSpan))
-                    .filter(v => v !== null);
-                if (maleSpans.length > 0) {
-                    const avgMale = maleSpans.reduce((a, b) => a + b, 0) / maleSpans.length;
-                    statCountMale.textContent = `${males.length} mẫu dữ liệu`;
-                    if (hasStatsScrolledIn) {
-                        animateNumber(statAvgMale, avgMale, 2, 1800, forceFromZero);
-                    }
-                } else {
-                    statCountMale.textContent = '0 mẫu dữ liệu';
-                    if (hasStatsScrolledIn) {
-                        animateNumber(statAvgMale, 0, 2, 1800, false);
-                    }
-                }
-
-                const femaleSpans = females
-                    .map(r => parseHandSpanValue(r.handSpan))
-                    .filter(v => v !== null);
-                if (femaleSpans.length > 0) {
-                    const avgFemale = femaleSpans.reduce((a, b) => a + b, 0) / femaleSpans.length;
-                    statCountFemale.textContent = `${females.length} mẫu dữ liệu`;
-                    if (hasStatsScrolledIn) {
-                        animateNumber(statAvgFemale, avgFemale, 2, 1800, forceFromZero);
-                    }
-                } else {
-                    statCountFemale.textContent = '0 mẫu dữ liệu';
-                    if (hasStatsScrolledIn) {
-                        animateNumber(statAvgFemale, 0, 2, 1800, false);
-                    }
-                }
+                revealedStatCards.forEach(cardKey => {
+                    animateSingleCardNumber(cardKey, forceFromZero, snap);
+                });
             }
 
             function initStatsScrollAnimation() {
-                const statsSection = document.getElementById('stats-section');
-                if (!statsSection) return;
+                const cards = Array.from(document.querySelectorAll('.stat-card-reveal'));
+                if (!cards.length) return;
+
+                statTotal.textContent = '0';
+                statAvgAll.textContent = '0.00';
+                statAvgMale.textContent = '0.00';
+                statAvgFemale.textContent = '0.00';
 
                 const observer = new IntersectionObserver((entries) => {
-                    entries.forEach(entry => {
-                        if (entry.isIntersecting && !hasStatsScrolledIn) {
-                            hasStatsScrolledIn = true;
-                            updateStatistics(true);
-                            observer.unobserve(statsSection);
-                        }
+                    const entering = entries.filter(entry => entry.isIntersecting);
+                    entering.forEach((entry, idx) => {
+                        const cardEl = entry.target;
+                        const cardKey = cardEl.getAttribute('data-stat-card');
+                        if (!cardKey || revealedStatCards.has(cardKey)) return;
+
+                        revealedStatCards.add(cardKey);
+                        observer.unobserve(cardEl);
+
+                        setTimeout(() => {
+                            cardEl.classList.add('is-visible');
+                            const snap = getCurrentStatsSnapshot();
+                            animateSingleCardNumber(cardKey, true, snap);
+                        }, idx * 160);
                     });
                 }, {
-                    threshold: 0.25
+                    threshold: 0.25,
+                    rootMargin: '0px 0px -30px 0px'
                 });
 
-                observer.observe(statsSection);
+                cards.forEach(card => observer.observe(card));
             }
 
             async function syncStatsFromSheet(showNotice = false) {
